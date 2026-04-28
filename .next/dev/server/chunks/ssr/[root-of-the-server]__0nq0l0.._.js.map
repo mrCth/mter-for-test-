@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 10, "column": 0}, "map": {"version":3,"sources":["file:///C:/Users/mrC/Desktop/DIT-RSU/test_mter/app/page.js"],"sourcesContent":["import Link from \"next/link\";\r\nimport LoginForm from \"@/components/LoginForm\";\r\n\r\nexport default function HomePage() {\r\n  return (\r\n    <main className=\"mx-auto flex min-h-screen max-w-3xl flex-col items-center justify-center gap-6 px-4\">\r\n      <h1 className=\"text-3xl font-bold\">Realtime Chatbot Web App</h1>\r\n      <p className=\"text-center text-gray-600\">\r\n        Test Firebase Realtime Database sync, NextAuth providers, and LINE\r\n        webhook flow.\r\n      </p>\r\n\r\n      <LoginForm />\r\n\r\n      <Link\r\n        href=\"/chat\"\r\n        className=\"rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium transition hover:bg-gray-100\"\r\n      >\r\n        Open Chat Room\r\n      </Link>\r\n    </main>\r\n  );\r\n}\r\n"],"names":["HomePage","className","LoginForm","href"],"mappings":";;;;;AAAA;;;;;;;;;AAGe,SAASA;IACtB,qBACE,8OAAC;QAAKC,WAAU;;0BACd,8OAAC;gBAAGA,WAAU;0BAAqB;;;;;;0BACnC,8OAAC;gBAAEA,WAAU;0BAA4B;;;;;;0BAKzC,8OAACC;;;;;0BAED,8OAAC,0LAAI;gBACHC,MAAK;gBACLF,WAAU;0BACX;;;;;;;;;;;;AAKP"}}]
+}
