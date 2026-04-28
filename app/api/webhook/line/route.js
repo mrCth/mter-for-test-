@@ -32,6 +32,7 @@ export async function POST(request) {
       if (!isTextMessage) continue;
 
       const incomingText = event.message.text || "";
+      const replyToken = event?.replyToken;
 
       await roomRef.push({
         sender: "LINE User",
@@ -46,6 +47,33 @@ export async function POST(request) {
         text: replyText,
         timestamp: Date.now(),
       });
+
+      if (replyToken) {
+        // อย่าลืมเพิ่ม LINE_CHANNEL_ACCESS_TOKEN ในไฟล์ .env.local (คัดลอกจาก LINE Messaging API console)
+        try {
+          const replyRes = await fetch(
+            "https://api.line.me/v2/bot/message/reply",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`,
+              },
+              body: JSON.stringify({
+                replyToken,
+                messages: [{ type: "text", text: replyText }],
+              }),
+            },
+          );
+
+          if (!replyRes.ok) {
+            const errText = await replyRes.text().catch(() => "");
+            console.error("LINE reply failed:", replyRes.status, errText);
+          }
+        } catch (replyError) {
+          console.error("LINE reply error:", replyError);
+        }
+      }
     }
 
     return NextResponse.json({ ok: true }, { status: 200 });

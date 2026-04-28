@@ -27,10 +27,49 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const text = body?.text ?? "";
+    const lineUserId = body?.lineUserId ?? null;
 
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
-    const replyText = generateBotReply(text);
+    const normalized = String(text).toLowerCase();
+    const isCommerceIntent =
+      normalized.includes("buy") || String(text).includes("ตกลง") || String(text).includes("ซื้อ");
+
+    let replyText = generateBotReply(text);
+
+    if (isCommerceIntent) {
+      replyText =
+        "ขอบคุณครับ! ระบบได้ส่งลิงก์ชำระเงินและฟอร์มที่อยู่ไปให้คุณในแชท LINE แล้วครับ";
+
+      if (lineUserId) {
+        // อย่าลืมเพิ่ม LINE_CHANNEL_ACCESS_TOKEN ในไฟล์ .env.local (คัดลอกจาก LINE Messaging API console)
+        try {
+          const pushRes = await fetch("https://api.line.me/v2/bot/message/push", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`,
+            },
+            body: JSON.stringify({
+              to: lineUserId,
+              messages: [
+                {
+                  type: "text",
+                  text: "กรุณาชำระเงินที่นี่: https://pay.example.com/123",
+                },
+              ],
+            }),
+          });
+
+          if (!pushRes.ok) {
+            const errText = await pushRes.text().catch(() => "");
+            console.error("LINE push failed:", pushRes.status, errText);
+          }
+        } catch (pushError) {
+          console.error("LINE push error:", pushError);
+        }
+      }
+    }
 
     await adminDb.ref("chats/room_1").push({
       sender: "Bot",

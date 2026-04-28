@@ -16,6 +16,18 @@ export const authOptions = {
   session: {
     strategy: "jwt",
   },
+  callbacks: {
+    async jwt({ token, account }) {
+      if (account) {
+        token.lineUserId = account.providerAccountId;
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      session.user.lineUserId = token.lineUserId;
+      return session;
+    },
+  },
   secret: process.env.NEXTAUTH_SECRET,
   pages: {
     signIn: "/",
