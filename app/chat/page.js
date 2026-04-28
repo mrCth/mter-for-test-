@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { onValue, push, ref } from "firebase/database";
+import { onValue, ref } from "firebase/database";
 import ChatBubble from "@/components/ChatBubble";
 import { dbRealtime } from "@/lib/firebaseClient";
 
@@ -38,19 +38,17 @@ export default function ChatPage() {
 
     setIsSending(true);
     try {
-      await push(roomRef, {
-        sender: "User",
-        text,
-        timestamp: Date.now(),
-      });
-
       setInput("");
 
-      await fetch("/api/bot-reply", {
+      const res = await fetch("/api/bot-reply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, lineUserId: session?.user?.lineUserId }),
       });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        throw new Error(`bot-reply failed: ${res.status} ${errText}`);
+      }
     } catch (error) {
       console.error("Failed to send message:", error);
     } finally {

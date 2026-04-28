@@ -31,6 +31,12 @@ export async function POST(request) {
 
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
+    await adminDb.ref("chats/room_1").push({
+      sender: "User",
+      text,
+      timestamp: Date.now(),
+    });
+
     const normalized = String(text).toLowerCase();
     const isCommerceIntent =
       normalized.includes("buy") || String(text).includes("ตกลง") || String(text).includes("ซื้อ");
