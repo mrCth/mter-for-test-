@@ -1,6 +1,62 @@
 import { NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebaseAdmin";
 
+// 1. เพิ่มฟังก์ชันสร้าง Flex Message สำหรับ "บิลชำระเงิน"
+function getPaymentFlexData() {
+  return {
+    "type": "bubble",
+    "direction": "ltr",
+    "header": {
+      "type": "box",
+      "layout": "vertical",
+      "contents": [
+        {
+          "type": "text",
+          "text": "INVOICE",
+          "weight": "bold",
+          "color": "#1DB446",
+          "size": "lg"
+        }
+      ]
+    },
+    "body": {
+      "type": "box",
+      "layout": "vertical",
+      "contents": [
+        {
+          "type": "text",
+          "text": "Starter Package",
+          "weight": "bold",
+          "size": "xl"
+        },
+        {
+          "type": "text",
+          "text": "ยอดชำระ: $29.00",
+          "margin": "md",
+          "size": "md",
+          "color": "#666666"
+        }
+      ]
+    },
+    "footer": {
+      "type": "box",
+      "layout": "vertical",
+      "contents": [
+        {
+          "type": "button",
+          "action": {
+            "type": "uri",
+            "label": "ชำระเงินทันที",
+            "uri": "https://pay.example.com/123"
+          },
+          "style": "primary",
+          "color": "#1DB446"
+        }
+      ]
+    }
+  };
+}
+
 function generateBotReply(text = "") {
   const normalized = text.toLowerCase();
 
@@ -31,6 +87,7 @@ export async function POST(request) {
 
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
+    // 1. เซฟข้อความลูกค้า (จากเว็บ) ลง Firebase
     await adminDb.ref("chats/room_1").push({
       sender: "User",
       text,
@@ -43,12 +100,12 @@ export async function POST(request) {
 
     let replyText = generateBotReply(text);
 
+    // 2. ถ้าเข้าเงื่อนไขสั่งซื้อ
     if (isCommerceIntent) {
       replyText =
         "ขอบคุณครับ! ระบบได้ส่งลิงก์ชำระเงินและฟอร์มที่อยู่ไปให้คุณในแชท LINE แล้วครับ";
 
       if (lineUserId) {
-        // อย่าลืมเพิ่ม LINE_CHANNEL_ACCESS_TOKEN ในไฟล์ .env.local (คัดลอกจาก LINE Messaging API console)
         try {
           const pushRes = await fetch("https://api.line.me/v2/bot/message/push", {
             method: "POST",
@@ -56,13 +113,15 @@ export async function POST(request) {
               "Content-Type": "application/json",
               Authorization: `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`,
             },
+            // เปลี่ยนจากการส่ง Text ธรรมดา เป็นส่ง Flex Message
             body: JSON.stringify({
               to: lineUserId,
               messages: [
                 {
-                  type: "text",
-                  text: "กรุณาชำระเงินที่นี่: https://pay.example.com/123",
-                },
+                  type: "flex",
+                  altText: "บิลชำระเงินของคุณมาแล้ว!", // แจ้งเตือนบน Notification มือถือ
+                  contents: getPaymentFlexData()
+                }
               ],
             }),
           });
@@ -77,6 +136,7 @@ export async function POST(request) {
       }
     }
 
+    // 3. เซฟข้อความบอท (ลงเว็บ)
     await adminDb.ref("chats/room_1").push({
       sender: "Bot",
       text: replyText,

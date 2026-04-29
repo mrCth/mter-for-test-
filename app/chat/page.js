@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
-import { onValue, ref } from "firebase/database";
+import { onValue, ref, push } from "firebase/database";
 import ChatBubble from "@/components/ChatBubble";
 import { dbRealtime } from "@/lib/firebaseClient";
 
@@ -11,8 +11,14 @@ export default function ChatPage() {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
+  
+  // 🌟 1. เพิ่ม State สำหรับเก็บชื่อห้องที่กำลังเลือกอยู่
+  const [currentRoom, setCurrentRoom] = useState("room_1"); 
+  
   const bottomRef = useRef(null);
-  const roomRef = useMemo(() => ref(dbRealtime, "chats/room_1"), []);
+  
+  // 🌟 2. อัปเดต roomRef ให้เปลี่ยนไปตาม currentRoom
+  const roomRef = useMemo(() => ref(dbRealtime, `chats/${currentRoom}`), [currentRoom]);
 
   useEffect(() => {
     const unsubscribe = onValue(roomRef, (snapshot) => {
@@ -26,7 +32,7 @@ export default function ChatPage() {
     });
 
     return () => unsubscribe();
-  }, [roomRef]);
+  }, [roomRef]); // <--- ถ้าเปลี่ยนห้อง ให้ดึงข้อมูลใหม่
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -40,11 +46,24 @@ export default function ChatPage() {
     try {
       setInput("");
 
+      // เซฟข้อความ User ลงห้องที่เลือกอยู่
+      await push(roomRef, {
+        sender: session?.user?.name || "User",
+        text: text,
+        timestamp: Date.now(),
+      });
+
+      // 🌟 3. แนบ roomId ไปบอก API ด้วยว่าเราคุยอยู่ห้องไหน
       const res = await fetch("/api/bot-reply", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, lineUserId: session?.user?.lineUserId }),
+        body: JSON.stringify({ 
+          text, 
+          lineUserId: session?.user?.lineUserId,
+          roomId: currentRoom // <--- ส่งไปให้ API
+        }),
       });
+      
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
         throw new Error(`bot-reply failed: ${res.status} ${errText}`);
@@ -58,7 +77,21 @@ export default function ChatPage() {
 
   return (
     <main className="mx-auto flex h-screen w-full max-w-3xl flex-col px-4 py-6">
-      <h1 className="mb-4 text-2xl font-bold">Chat Room: room_1</h1>
+      
+      {/* 🌟 4. เพิ่ม Dropdown สำหรับเปลี่ยนห้องแชท */}
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Chat Room</h1>
+        <select 
+          value={currentRoom} 
+          onChange={(e) => setCurrentRoom(e.target.value)}
+          className="rounded border border-gray-300 p-2 outline-none"
+        >
+          <option value="room_1">Room 1 (General)</option>
+          <option value="room_2">Room 2 (Support)</option>
+          <option value="room_wewy">Room Wewy</option>
+          <option value="room_dewy">Room Dewy</option>
+        </select>
+      </div>
 
       <section className="mb-4 flex-1 space-y-3 overflow-y-auto rounded-xl border border-gray-200 bg-white p-4">
         {messages.length === 0 ? (
@@ -81,7 +114,7 @@ export default function ChatPage() {
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={(event) => event.key === "Enter" && sendMessage()}
-          placeholder="Type a message..."
+          placeholder={`Type a message in ${currentRoom}...`}
           className="flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2 outline-none ring-blue-500 focus:ring"
         />
         <button
